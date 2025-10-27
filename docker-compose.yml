@@ -1,0 +1,85 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: agentpayy
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # x402 Facilitator (Payment Validator)
+  facilitator:
+    image: ghcr.io/x402-rs/x402-facilitator:latest
+    environment:
+      CHAIN_ID: 84532  # Base Sepolia testnet
+      RPC_URL: https://sepolia.base.org
+      USDC_ADDRESS: 0x036CbD53842c54266340e7929C457b85eF782CA4
+      PORT: 8080
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # AgentPayy Gateway API
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql://postgres:password@db:5432/agentpayy
+      FACILITATOR_URL: http://facilitator:8080
+      YOUR_WALLET_ADDRESS: ${YOUR_WALLET_ADDRESS:-0x0000000000000000000000000000000000000000}
+      CHAIN_ID: 84532
+      RPC_URL: https://sepolia.base.org
+      USDC_ADDRESS: 0x036CbD53842c54266340e7929C457b85eF782CA4
+      PORT: 3000
+      NODE_ENV: development
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      facilitator:
+        condition: service_healthy
+    volumes:
+      - ./gateway/src:/app/src
+    command: npm run dev
+
+  # AgentPayy UI (Next.js)
+  ui:
+    build:
+      context: ./ui
+      dockerfile: Dockerfile
+    environment:
+      NEXT_PUBLIC_GATEWAY_URL: http://localhost:3000
+      NEXT_PUBLIC_CHAIN_ID: 84532
+    ports:
+      - "3001:3001"
+    depends_on:
+      - gateway
+    volumes:
+      - ./ui/app:/app/app
+      - ./ui/components:/app/components
+    command: npm run dev
+
+volumes:
+  postgres_data:
+
+networks:
+  default:
+    name: agentpayy-network
+

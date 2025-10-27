@@ -1,0 +1,26 @@
+{
+  "name": "@agentpayy/gateway",
+  "version": "1.0.0",
+  "description": "AgentPayy Simple Marketplace Gateway",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "db:init": "node src/db.js"
+  },
+  "dependencies": {
+    "hono": "^4.0.0",
+    "@hono/node-server": "^1.8.0",
+    "x402-hono": "^0.1.0",
+    "pg": "^8.11.3",
+    "axios": "^1.6.2",
+    "dotenv": "^16.3.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.10.9"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
